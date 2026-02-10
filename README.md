@@ -252,6 +252,57 @@ You can try session cookie with your browser.
 
 Access to `/admin/login` after started up Emulator and created an account (email: `test@example.com` password: `test1234`).
 
+## Edge Cases and Considerations
+
+This library handles several important edge cases for production deployments. For detailed information with examples and test coverage, see [EDGE_CASES.md](./EDGE_CASES.md).
+
+### Token Expiry
+- Firebase ID tokens expire after 1 hour by default
+- The library cleanly rejects expired tokens with descriptive error messages
+- Clock skew tolerance can be configured via the `clockSkewSeconds` parameter (default: 5 seconds, maximum: 60 seconds)
+- Expired tokens throw `FirebaseAuthError` with code `id-token-expired`
+
+### Anonymous Authentication
+- Anonymous auth tokens are fully supported
+- Anonymous tokens have `sign_in_provider: "anonymous"` and empty `identities` object
+- They follow the same structure and validation as other authentication methods
+
+### Firebase Auth Emulator Support
+- Emulator tokens work seamlessly for local development and testing
+- Set `FIREBASE_AUTH_EMULATOR_HOST` environment variable to enable emulator mode
+- Signature verification is relaxed in emulator mode for faster development
+- Example: `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`
+
+### KV Cold Start (First Request)
+- First request with no cached keys automatically fetches from Google's servers
+- Public keys are cached in Workers KV with TTL from the `Cache-Control` header
+- Subsequent requests use cached keys for fast verification
+- **Note**: If KV write fails, the error propagates and must be handled by the caller
+
+### Key Rotation
+- Google rotates public keys approximately daily
+- When a token's `kid` (key ID) doesn't match cached keys, the library automatically re-fetches
+- The `Cache-Control` header from Google determines cache duration
+- Typical max-age is 6-24 hours, ensuring fresh keys are fetched regularly
+- Invalid `kid` throws `JwtError` with code `NO_MATCHING_KID`
+
+### Multiple Authentication Providers
+- Supports all Firebase authentication providers:
+  - `anonymous` - Anonymous authentication
+  - `password` - Email/Password authentication  
+  - `phone` - Phone authentication
+  - `google.com`, `facebook.com`, `github.com`, `twitter.com`, `apple.com`, `microsoft.com`, `yahoo.com` - OAuth providers
+  - `custom` - Custom authentication
+  - OIDC and SAML providers (prefixed with `oidc.` and `saml.`)
+
+### Performance Characteristics
+- First request (cold start): Typically 100-500ms depending on network latency to Google's servers and geographic location
+- Cached requests: <10ms for token verification
+- KV read latency: Typically <1ms within the same region
+- Signature verification: Uses native Web Crypto API for optimal performance
+
+**Note**: Performance can vary significantly based on network conditions, geographic location, and Google's server response times.
+
 ## Todo
 
 ### Non-required service account key.
