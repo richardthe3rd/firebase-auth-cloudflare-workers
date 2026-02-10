@@ -254,7 +254,7 @@ Access to `/admin/login` after started up Emulator and created an account (email
 
 ## Edge Cases and Considerations
 
-This library handles several important edge cases for production deployments:
+This library handles several important edge cases for production deployments. For detailed information with examples and test coverage, see [EDGE_CASES.md](./EDGE_CASES.md).
 
 ### Token Expiry
 - Firebase ID tokens expire after 1 hour by default
