@@ -162,7 +162,7 @@ describe('KV Cold Start Scenarios', () => {
     expect(mockFetcher.fetchCount).toBe(2);
   });
 
-  it('should handle KV write failures gracefully', async () => {
+  it('should propagate KV write failures', async () => {
     const cacheKey = 'kv-write-fail-' + Date.now();
     const mockFetcher = new CountingHTTPFetcher(
       new Response(validJWKResponse, {
@@ -184,8 +184,8 @@ describe('KV Cold Start Scenarios', () => {
 
     const urlKeyFetcher = new UrlKeyFetcher(mockFetcher, failingKVStore);
 
-    // Should throw when trying to cache, but this is implementation specific
-    // The current implementation doesn't handle cache failures gracefully
+    // KV write failures propagate up to the caller
+    // The current implementation does not handle cache write failures gracefully
     await expect(() => urlKeyFetcher.fetchPublicKeys()).rejects.toThrow('KV write failed');
   });
 

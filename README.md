@@ -259,7 +259,7 @@ This library handles several important edge cases for production deployments:
 ### Token Expiry
 - Firebase ID tokens expire after 1 hour by default
 - The library cleanly rejects expired tokens with descriptive error messages
-- Clock skew tolerance (up to 60 seconds) can be configured via the `clockSkewSeconds` parameter
+- Clock skew tolerance can be configured via the `clockSkewSeconds` parameter (default: 5 seconds, maximum: 60 seconds)
 - Expired tokens throw `FirebaseAuthError` with code `id-token-expired`
 
 ### Anonymous Authentication
@@ -277,7 +277,7 @@ This library handles several important edge cases for production deployments:
 - First request with no cached keys automatically fetches from Google's servers
 - Public keys are cached in Workers KV with TTL from the `Cache-Control` header
 - Subsequent requests use cached keys for fast verification
-- Cache write failures are handled gracefully - verification still succeeds
+- **Note**: If KV write fails, the error propagates and must be handled by the caller
 
 ### Key Rotation
 - Google rotates public keys approximately daily
@@ -296,10 +296,12 @@ This library handles several important edge cases for production deployments:
   - OIDC and SAML providers (prefixed with `oidc.` and `saml.`)
 
 ### Performance Characteristics
-- First request (cold start): ~100-500ms depending on network latency to Google's servers
+- First request (cold start): Typically 100-500ms depending on network latency to Google's servers and geographic location
 - Cached requests: <10ms for token verification
 - KV read latency: Typically <1ms within the same region
 - Signature verification: Uses native Web Crypto API for optimal performance
+
+**Note**: Performance can vary significantly based on network conditions, geographic location, and Google's server response times.
 
 ## Todo
 
